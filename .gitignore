@@ -1,0 +1,23 @@
+# Personal data and credentials
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+data/
+**/data/
+.nextstep/
+*.key
+*.secret
+
+# Build artifacts
+**/bin/
+**/obj/
+**/node_modules/
+web/dist/
+.vs/
+.vscode/
+*.user
+*.suo
+*.log

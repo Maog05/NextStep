@@ -1,0 +1,17 @@
+<Window x:Class="NextStep.Desktop.Windows.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="NextStep" Height="330" Width="470" MinWidth="400"
+        WindowStartupLocation="CenterScreen" Background="#F7F8F4">
+    <StackPanel Margin="30">
+        <TextBlock Text="NextStep" FontSize="29" FontWeight="Bold" Foreground="#183B29" />
+        <TextBlock Text="Tu trabajo, listo cuando tengas tiempo." Margin="0,5,0,24" Foreground="#66786C" />
+        <Button Content="Abrir interfaz" Click="Open_Click" Padding="13" Background="#255D3A" Foreground="White" BorderThickness="0" />
+        <TextBlock x:Name="LocalAddress" Margin="0,15,0,4" Foreground="#526457" />
+        <TextBlock x:Name="PhoneAddress" Margin="0,0,0,18" Foreground="#526457" />
+        <CheckBox x:Name="AutoStart" Content="Iniciar en segundo plano al entrar en Windows" Margin="0,0,0,10" />
+        <CheckBox x:Name="LanEnabled" Content="Permitir acceso desde el teléfono en la red local" Margin="0,0,0,17" />
+        <Button Content="Guardar configuración" Click="Save_Click" HorizontalAlignment="Left" Padding="12,8" />
+        <TextBlock x:Name="Feedback" Margin="0,13,0,0" Foreground="#526457" />
+    </StackPanel>
+</Window>
