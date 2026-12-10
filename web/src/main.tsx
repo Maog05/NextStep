@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Theme } from '@astryxdesign/core/theme';
+import { Button } from '@astryxdesign/core/Button';
+import { Card } from '@astryxdesign/core/Card';
+import { Badge } from '@astryxdesign/core/Badge';
+import { chocolateTheme } from '@astryxdesign/theme-chocolate/built';
 import './style.css';
 
 type Row = Record<string, unknown>;
@@ -68,15 +73,15 @@ function App() {
     ...data.tasks.filter(task => task.status === 'blocked' && Boolean(task.review_on) && str(task.review_on) <= todayText)
   ];
 
-  if (!key) return <main className="pair"><div className="panel">
+  if (!key) return <main className="pair"><Card className="panel">
     <div className="eyebrow">NEXTSTEP · DISPOSITIVO NUEVO</div>
     <h1>Conecta con tu computadora</h1>
     <p>Abre NextStep en tu computadora y copia la clave que aparece en Configuración. Debes estar en la misma red.</p>
     <form onSubmit={async event => { event.preventDefault(); try { await api('/snapshot', {}, pairInput.trim()); localStorage.setItem('nextstep-key', pairInput.trim()); setKey(pairInput.trim()); } catch { setMessage('Clave incorrecta.'); } }}>
       <input aria-label="Clave de acceso" value={pairInput} onChange={event => setPairInput(event.target.value)} placeholder="Clave de acceso" />
-      <button>Conectar</button>
+      <Button type="submit" label="Conectar" variant="primary" />
     </form>{message && <p className="error">{message}</p>}
-  </div></main>;
+  </Card></main>;
 
   return <div className="layout">
     <aside className="sidebar">
@@ -100,14 +105,14 @@ function App() {
           {dueReviews.map(item => <button key={str(item.id)} onClick={() => { setProjectId(str(item.project_id || item.id)); setTab('projects'); }}>
             {str(item.name || item.title)} · revisión {str(item.review_on)}</button>)}</section>}
         <section className="recommendations">
-          {recommendations.length === 0 && <div className="empty"><h2>Sin acciones para este momento</h2><p>Crea un proyecto o ajusta el tiempo disponible. Si un proyecto no tiene siguiente paso, aparecerá una tarea para definirlo.</p><button onClick={() => setTab('projects')}>Ir a proyectos</button></div>}
-          {recommendations.map((item, index) => <article className="recommendation" key={str(item.row.task_id)}>
-            <div className="recommendation-top"><span className="badge">{index === 0 ? 'SUGERENCIA PRINCIPAL' : 'OTRA OPCIÓN'}</span><span>{labels[str(item.row.type)]}</span></div>
+          {recommendations.length === 0 && <Card className="empty"><h2>Sin acciones para este momento</h2><p>Crea un proyecto o ajusta el tiempo disponible. Si un proyecto no tiene siguiente paso, aparecerá una tarea para definirlo.</p><Button label="Ir a proyectos" variant="primary" onClick={() => setTab('projects')} /></Card>}
+          {recommendations.map((item, index) => <Card className="recommendation" key={str(item.row.task_id)} elevation={index === 0 ? 'low' : 'none'}>
+            <div className="recommendation-top"><Badge variant={index === 0 ? 'warning' : 'neutral'} label={index === 0 ? 'SUGERENCIA PRINCIPAL' : 'OTRA OPCIÓN'} /><span>{labels[str(item.row.type)]}</span></div>
             <h2>{str(item.row.task_title)}</h2><p className="muted">{str(item.row.project_name)} · {item.reason}</p>
-            <div className="actions"><button className="primary" onClick={() => mutate(`/tasks/${item.row.task_id}`, 'PATCH', { status: 'done' })}>Marcar hecha</button>
-              <button onClick={async () => { try { const result = await api(`/projects/${item.row.project_id}/prepare`, { method: 'POST' }); setMessage(result.length ? result.map((r: Row) => str(r.message)).join(' · ') : 'Este proyecto aún no tiene recursos configurados.'); } catch (error) { setMessage((error as Error).message); } }}>Preparar entorno</button>
-              <button onClick={() => { setProjectId(str(item.row.project_id)); setTab('projects'); }}>Ver proyecto</button></div>
-          </article>)}
+            <div className="actions"><Button label="Marcar hecha" variant="primary" onClick={() => mutate(`/tasks/${item.row.task_id}`, 'PATCH', { status: 'done' })} />
+              <Button label="Preparar entorno" onClick={async () => { try { const result = await api(`/projects/${item.row.project_id}/prepare`, { method: 'POST' }); setMessage(result.length ? result.map((r: Row) => str(r.message)).join(' · ') : 'Este proyecto aún no tiene recursos configurados.'); } catch (error) { setMessage((error as Error).message); } }} />
+              <Button label="Ver proyecto" variant="ghost" onClick={() => { setProjectId(str(item.row.project_id)); setTab('projects'); }} /></div>
+          </Card>)}
         </section>
       </>}
       {tab === 'projects' && <>
@@ -121,17 +126,17 @@ function App() {
             <input placeholder="¿Qué quieres conseguir?" value={newProject.desiredOutcome} onChange={event => setNewProject({ ...newProject, desiredOutcome: event.target.value })} />
             <input placeholder="¿Cómo sabrás que terminó?" value={newProject.doneWhen} onChange={event => setNewProject({ ...newProject, doneWhen: event.target.value })} />
             <select value={newProject.goalId} onChange={event => setNewProject({ ...newProject, goalId: event.target.value })}><option value="">Sin objetivo general</option>{data.goals.map(goal => <option key={str(goal.id)} value={str(goal.id)}>{str(goal.title)}</option>)}</select>
-            <label>Fecha límite opcional<input type="date" value={newProject.dueOn} onChange={event => setNewProject({ ...newProject, dueOn: event.target.value })} /></label><button className="primary">Crear proyecto</button>
+            <label>Fecha límite opcional<input type="date" value={newProject.dueOn} onChange={event => setNewProject({ ...newProject, dueOn: event.target.value })} /></label><Button type="submit" label="Crear proyecto" variant="primary" />
           </form>
         </div><div className="project-detail">{selected ? <>
-          <div className="detail-head"><div><span className="badge">{labels[str(selected.status)]}</span><h2>{str(selected.name)}</h2><p>{str(selected.desired_outcome) || 'Define qué quieres conseguir con este proyecto.'}</p></div></div>
+          <div className="detail-head"><div><Badge label={labels[str(selected.status)]} variant={selected.status === 'active' ? 'success' : 'neutral'} /><h2>{str(selected.name)}</h2><p>{str(selected.desired_outcome) || 'Define qué quieres conseguir con este proyecto.'}</p></div></div>
           {selected.done_when && <p className="definition"><strong>Terminado cuando:</strong> {str(selected.done_when)}</p>}
           <div className="actions wrap">
-            {selected.status !== 'active' && <button onClick={() => mutate(`/projects/${projectId}/status`, 'PATCH', { status: 'active', note: 'Proyecto reabierto' })}>Reabrir</button>}
+            {selected.status !== 'active' && <Button label="Reabrir" onClick={() => mutate(`/projects/${projectId}/status`, 'PATCH', { status: 'active', note: 'Proyecto reabierto' })} />}
             {selected.status === 'active' && <button onClick={() => { const reviewOn = window.prompt('¿Qué día quieres revisar la espera? (AAAA-MM-DD)'); if (reviewOn) mutate(`/projects/${projectId}/status`, 'PATCH', { status: 'waiting', reviewOn }); }}>Poner en espera</button>}
             {selected.status === 'active' && <button onClick={() => { const note = window.prompt('¿Qué quedó finalizado?'); if (note !== null) mutate(`/projects/${projectId}/status`, 'PATCH', { status: 'finished', note }); }}>Finalizar</button>}
             {selected.status !== 'archived' && <button onClick={() => mutate(`/projects/${projectId}/status`, 'PATCH', { status: 'archived' })}>Archivar</button>}
-            <button onClick={async () => { try { const result = await api(`/projects/${projectId}/prepare`, { method: 'POST' }); setMessage(result.length ? result.map((r: Row) => str(r.message)).join(' · ') : 'Agrega recursos para preparar el entorno.'); } catch (error) { setMessage((error as Error).message); } }}>Preparar entorno</button>
+            <Button label="Preparar entorno" onClick={async () => { try { const result = await api(`/projects/${projectId}/prepare`, { method: 'POST' }); setMessage(result.length ? result.map((r: Row) => str(r.message)).join(' · ') : 'Agrega recursos para preparar el entorno.'); } catch (error) { setMessage((error as Error).message); } }} />
           </div>
           <div className="section-title"><h3>Próximas acciones</h3><span>{selectedTasks.filter(task => task.status === 'pending').length} pendientes</span></div>
           {selectedTasks.map(task => <div className="task" key={str(task.id)}><div><strong>{str(task.title)}</strong><p>{labels[str(task.type)]} · {labels[str(task.status)]} · {task.estimated_minutes ? str(task.estimated_minutes) + ' min' : 'Sin estimar'}</p>{Boolean(task.result) && <p>Resultado: {str(task.result)}</p>}</div>
@@ -140,19 +145,19 @@ function App() {
           {selected.status === 'active' && <form className="inline-form" onSubmit={async event => { event.preventDefault(); await mutate(`/projects/${projectId}/tasks`, 'POST', { ...newTask, estimatedMinutes: Number(newTask.estimatedMinutes), dueOn: newTask.dueOn || null }); setNewTask({ title: '', type: 'action', estimatedMinutes: '30', dueOn: '' }); }}>
             <h3>Añadir acción</h3><input required placeholder="¿Qué harás exactamente?" value={newTask.title} onChange={event => setNewTask({ ...newTask, title: event.target.value })} />
             <div className="form-row"><select value={newTask.type} onChange={event => setNewTask({ ...newTask, type: event.target.value })}><option value="action">Acción</option><option value="exploration">Exploración</option><option value="planning">Planificación</option></select><input type="number" min="5" max="480" aria-label="Minutos estimados" value={newTask.estimatedMinutes} onChange={event => setNewTask({ ...newTask, estimatedMinutes: event.target.value })} /></div>
-            <label>Fecha límite opcional<input type="date" value={newTask.dueOn} onChange={event => setNewTask({ ...newTask, dueOn: event.target.value })} /></label><button className="primary">Añadir</button></form>}
+            <label>Fecha límite opcional<input type="date" value={newTask.dueOn} onChange={event => setNewTask({ ...newTask, dueOn: event.target.value })} /></label><Button type="submit" label="Añadir" variant="primary" /></form>}
           <div className="section-title"><h3>Entorno</h3></div>
           {selectedResources.map(resource => <div className="resource" key={str(resource.id)}><span>{str(resource.type)} · {str(resource.platform)}</span><strong>{str(resource.target)}</strong></div>)}
           <form className="inline-form" onSubmit={async event => { event.preventDefault(); await mutate(`/projects/${projectId}/resources`, 'POST', newResource); setNewResource({ type: 'folder', target: '', platform: 'any' }); }}>
             <h3>Añadir recurso</h3><div className="form-row"><select value={newResource.type} onChange={event => setNewResource({ ...newResource, type: event.target.value })}><option value="folder">Carpeta</option><option value="editor">Editor</option><option value="repository">Repositorio</option><option value="page">Página</option></select>
             <select value={newResource.platform} onChange={event => setNewResource({ ...newResource, platform: event.target.value })}><option value="any">Cualquier sistema</option><option value="windows">Windows</option><option value="linux">Linux</option></select></div>
-            <input required placeholder="Ruta absoluta o URL" value={newResource.target} onChange={event => setNewResource({ ...newResource, target: event.target.value })} /><button>Añadir recurso</button></form>
+            <input required placeholder="Ruta absoluta o URL" value={newResource.target} onChange={event => setNewResource({ ...newResource, target: event.target.value })} /><Button type="submit" label="Añadir recurso" /></form>
         </> : <div className="empty"><h2>Elige un proyecto</h2><p>Aquí verás sus acciones y recursos.</p></div>}</div></div>
       </>}
       {tab === 'settings' && <><div className="eyebrow">TU INSTALACIÓN</div><h1>Configuración</h1>
         <div className="settings-grid"><div className="panel"><h2>Objetivos</h2><p>Un objetivo puede agrupar varios proyectos.</p>
           {data.goals.map(goal => <p key={str(goal.id)} className="list-line">{str(goal.title)}</p>)}
-          <form onSubmit={async event => { event.preventDefault(); const form = event.currentTarget; const title = (form.elements.namedItem('goal') as HTMLInputElement).value; await mutate('/goals', 'POST', { title }); form.reset(); }}><input name="goal" required placeholder="Nuevo objetivo" /><button className="primary">Crear objetivo</button></form></div>
+          <form onSubmit={async event => { event.preventDefault(); const form = event.currentTarget; const title = (form.elements.namedItem('goal') as HTMLInputElement).value; await mutate('/goals', 'POST', { title }); form.reset(); }}><input name="goal" required placeholder="Nuevo objetivo" /><Button type="submit" label="Crear objetivo" variant="primary" /></form></div>
           <div className="panel"><h2>Acceso desde el teléfono</h2><p>Activa el acceso LAN al iniciar el host. Conecta el teléfono a la misma red y usa esta clave:</p>
             <code className="key">{key}</code><button onClick={() => navigator.clipboard.writeText(key)}>Copiar clave</button><p className="muted">Guárdala como contraseña. No compartas el puerto en internet.</p></div></div>
       </>}
@@ -160,4 +165,4 @@ function App() {
   </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<Theme theme={chocolateTheme} mode="light"><App /></Theme>);
