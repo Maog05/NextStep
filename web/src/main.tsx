@@ -4,7 +4,7 @@ import { Theme } from '@astryxdesign/core/theme';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Badge } from '@astryxdesign/core/Badge';
-import { chocolateTheme } from '@astryxdesign/theme-chocolate/built';
+import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import './style.css';
 
 type Row = Record<string, unknown>;
@@ -165,4 +165,4 @@ function App() {
   </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<Theme theme={chocolateTheme} mode="light"><App /></Theme>);
+createRoot(document.getElementById('root')!).render(<Theme theme={neutralTheme} mode="light"><App /></Theme>);
