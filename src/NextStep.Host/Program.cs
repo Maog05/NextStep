@@ -1,5 +1,7 @@
 using Microsoft.Extensions.FileProviders;
-using NextStep.Host;
+using NextStep.BLL;
+using NextStep.DAL;
+using NextStep.Integrations;
 using System.Net;
 using System.Security.Cryptography;
 
@@ -12,19 +14,22 @@ if (string.IsNullOrWhiteSpace(dataDirectory))
     dataDirectory = Path.Combine(baseDirectory, "NextStep");
 }
 
-SQLitePCL.Batteries.Init();
-var store = new DataStore(dataDirectory);
-store.Initialize();
+IWorkRepository repository = new SqliteWorkRepository(dataDirectory);
+repository.Initialize();
 var keyPath = Path.Combine(dataDirectory, "access.key");
 if (!File.Exists(keyPath)) File.WriteAllText(keyPath, Convert.ToHexString(RandomNumberGenerator.GetBytes(32)));
 var accessKey = File.ReadAllText(keyPath).Trim();
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton(repository);
+builder.Services.AddSingleton<IEnvironmentLauncher, SystemEnvironmentLauncher>();
+builder.Services.AddSingleton<WorkService>();
 var port = int.TryParse(Environment.GetEnvironmentVariable("NEXTSTEP_PORT"), out var configuredPort)
     ? configuredPort : 45827;
 var lanEnabled = Environment.GetEnvironmentVariable("NEXTSTEP_LAN") == "1";
 builder.WebHost.UseUrls($"http://{(lanEnabled ? "0.0.0.0" : "127.0.0.1")}:{port}");
 var app = builder.Build();
+var work = app.Services.GetRequiredService<WorkService>();
 
 app.Use(async (context, next) =>
 {
@@ -52,24 +57,24 @@ app.MapGet("/api/pair", (HttpContext context) =>
         return Results.Forbid();
     return Results.Ok(new { key = accessKey });
 });
-app.MapGet("/api/snapshot", () => store.Snapshot());
+app.MapGet("/api/snapshot", () => work.Snapshot());
 app.MapGet("/api/recommendations", (string? projectId, int? minutes) =>
-    Safe(() => Results.Ok(store.Recommendations(projectId, minutes ?? 60))));
-app.MapPost("/api/goals", (GoalInput input) => Safe(() => Results.Created("/api/goals", store.CreateGoal(input))));
-app.MapPost("/api/clients", (ClientInput input) => Safe(() => Results.Created("/api/clients", store.CreateClient(input))));
-app.MapPost("/api/projects", (ProjectInput input) => Safe(() => Results.Created("/api/projects", store.CreateProject(input))));
+    Safe(() => Results.Ok(work.Recommendations(projectId, minutes ?? 60))));
+app.MapPost("/api/goals", (GoalInput input) => Safe(() => Results.Created("/api/goals", work.CreateGoal(input))));
+app.MapPost("/api/clients", (ClientInput input) => Safe(() => Results.Created("/api/clients", work.CreateClient(input))));
+app.MapPost("/api/projects", (ProjectInput input) => Safe(() => Results.Created("/api/projects", work.CreateProject(input))));
 app.MapPatch("/api/projects/{id}/status", (string id, ProjectStatusInput input) =>
-    Safe(() => Results.Ok(store.SetProjectStatus(id, input))));
-app.MapGet("/api/projects/{id}/events", (string id) => store.Events(id));
+    Safe(() => Results.Ok(work.SetProjectStatus(id, input))));
+app.MapGet("/api/projects/{id}/events", (string id) => work.Events(id));
 app.MapPost("/api/projects/{id}/tasks", (string id, TaskInput input) =>
-    Safe(() => Results.Created($"/api/tasks", store.CreateTask(id, input))));
+    Safe(() => Results.Created($"/api/tasks", work.CreateTask(id, input))));
 app.MapPatch("/api/tasks/{id}", (string id, TaskUpdate input) =>
-    Safe(() => Results.Ok(store.UpdateTask(id, input))));
+    Safe(() => Results.Ok(work.UpdateTask(id, input))));
 app.MapPost("/api/projects/{id}/resources", (string id, ResourceInput input) =>
-    Safe(() => Results.Created("/api/resources", store.AddResource(id, input))));
+    Safe(() => Results.Created("/api/resources", work.AddResource(id, input))));
 app.MapPost("/api/projects/{id}/prepare", (string id) => Safe(() =>
 {
-    var results = EnvironmentLauncher.Prepare(store.Resources(id));
+    var results = work.PrepareEnvironment(id);
     return Results.Ok(results);
 }));
 
@@ -109,6 +114,5 @@ static IResult Safe(Func<IResult> action)
 {
     try { return action(); }
     catch (ArgumentException error) { return Results.BadRequest(new { error = error.Message }); }
-    catch (Microsoft.Data.Sqlite.SqliteException error) when (error.SqliteErrorCode == 19)
-    { return Results.BadRequest(new { error = "Referencia o dato inválido." }); }
+    catch (DataConstraintException error) { return Results.BadRequest(new { error = error.Message }); }
 }

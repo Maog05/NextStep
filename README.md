@@ -6,10 +6,15 @@ NextStep convierte objetivos y proyectos en próximas acciones concretas. Cuando
 
 | Ruta | Responsabilidad |
 | --- | --- |
-| `src/NextStep.Host` | Servidor ASP.NET Core, API, reglas de trabajo y apertura del entorno |
+| `src/NextStep.Host` | Servidor ASP.NET Core, API, autenticación y apertura del entorno |
+| `src/NextStep.BLL` | Validaciones, casos de uso y recomendaciones |
+| `src/NextStep.DAL` | Acceso a SQLite y transacciones |
+| `src/NextStep.Integrations` | Apertura de recursos del sistema operativo |
 | `src/NextStep.Desktop.Windows` | App WPF de bandeja, inicio automático y acceso LAN |
 | `web` | Interfaz React adaptable a escritorio y teléfono |
 | `database/schema.sql` | Esquema inicial de SQLite |
+
+La separación de responsabilidades y las dependencias están descritas en [docs/architecture.md](docs/architecture.md).
 
 El host funciona en Windows y Linux. En Windows, la app de bandeja inicia el host y abre la interfaz en el navegador. En Linux se puede ejecutar el host y abrir la interfaz en Firefox. La integración con la bandeja y el arranque automático de Linux quedan para una versión posterior.
 

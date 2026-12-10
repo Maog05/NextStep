@@ -1,6 +1,9 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/NextStep.BLL/NextStep.BLL.csproj" />
+    <Project Path="src/NextStep.DAL/NextStep.DAL.csproj" />
     <Project Path="src/NextStep.Desktop.Windows/NextStep.Desktop.Windows.csproj" />
     <Project Path="src/NextStep.Host/NextStep.Host.csproj" />
+    <Project Path="src/NextStep.Integrations/NextStep.Integrations.csproj" />
   </Folder>
 </Solution>

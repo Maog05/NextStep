@@ -1,10 +1,11 @@
 using System.Diagnostics;
+using NextStep.BLL;
 
-namespace NextStep.Host;
+namespace NextStep.Integrations;
 
-public static class EnvironmentLauncher
+public sealed class SystemEnvironmentLauncher : IEnvironmentLauncher
 {
-    public static List<object> Prepare(List<Dictionary<string, object?>> resources)
+    public List<object> Prepare(List<Dictionary<string, object?>> resources)
     {
         var results = new List<object>();
         var platform = OperatingSystem.IsWindows() ? "windows" : "linux";

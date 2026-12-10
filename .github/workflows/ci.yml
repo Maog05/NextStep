@@ -24,7 +24,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet build src/NextStep.Host/NextStep.Host.csproj
+      - run: dotnet restore src/NextStep.Host/NextStep.Host.csproj -p:RestoreUseStaticGraphEvaluation=true
+      - run: dotnet build src/NextStep.Host/NextStep.Host.csproj --no-restore
+      - run: python tests/smoke.py
 
   desktop:
     runs-on: windows-latest
@@ -33,4 +35,5 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet build NextStep.slnx -m:1
+      - run: dotnet restore NextStep.slnx -p:RestoreUseStaticGraphEvaluation=true
+      - run: dotnet build NextStep.slnx --no-restore -m:1

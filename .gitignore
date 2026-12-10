@@ -14,6 +14,7 @@ data/
 # Build artifacts
 **/bin/
 **/obj/
+.build-check/
 **/node_modules/
 web/dist/
 .vs/
