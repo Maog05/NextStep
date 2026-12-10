@@ -201,6 +201,9 @@ public sealed class DataStore
             ("$review", input.Status == "blocked" ? input.ReviewOn : null),
             ("$result", input.Result), ("$completed", input.Status == "done" ? UtcNow() : null),
             ("$now", UtcNow()), ("$id", taskId));
+        if (input.Status == "pending" && task!["type"]?.ToString() != "planning")
+            Execute(db, "DELETE FROM tasks WHERE project_id=$project AND type='planning' AND status='pending' AND is_auto_generated=1",
+                ("$project", projectId));
         var project = One(db, "SELECT * FROM projects WHERE id=$id", ("$id", projectId))!;
         if (Text(project, "status") == "active") EnsurePlanning(db, projectId, Text(project, "name")!);
         transaction.Commit();
